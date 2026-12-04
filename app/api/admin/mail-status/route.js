@@ -1,0 +1,4 @@
+import {NextResponse} from 'next/server';
+import {getSession} from '@/lib/auth';
+import {verifyMailConnection} from '@/lib/mailer';
+export async function GET(){if((await getSession())?.role!=='admin')return NextResponse.json({error:'Unauthorized'},{status:403});try{await verifyMailConnection();const url=new URL(process.env.NEXT_PUBLIC_APP_URL||'');if(!['http:','https:'].includes(url.protocol))throw Error('Invalid application URL');return NextResponse.json({success:true,message:'SMTP authentication works. Reset URL: '+url.origin});}catch(e){console.error('SMTP diagnostic:',e.code||'',e.message);return NextResponse.json({error:e.code==='EAUTH'?'SMTP authentication failed. Check the Gmail app password or SMTP credentials.':e.code==='ETIMEDOUT'||e.code==='ECONNECTION'?'SMTP server unreachable. Check host, port and hosting network restrictions.':e.message==='Invalid URL'?'NEXT_PUBLIC_APP_URL is missing or invalid.':e.message},{status:503});}}
